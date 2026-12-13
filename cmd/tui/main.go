@@ -178,7 +178,11 @@ func (u *ui) call(method, path string, body, out any) (int, error) {
 
 // say writes to the status bar (event loop only); msg may be called anywhere.
 func (u *ui) say(s string) { u.statusBar.SetText(s) }
-func (u *ui) msg(s string) { u.app.QueueUpdateDraw(func() { u.say(s) }) }
+
+// QueueUpdateDraw blocks until the queued function has run, so calling it from
+// the event loop itself would deadlock. Queueing from a new goroutine is safe
+// from anywhere.
+func (u *ui) msg(s string) { go u.app.QueueUpdateDraw(func() { u.say(s) }) }
 
 func errText(err error) string { return "[red]" + tview.Escape(err.Error()) }
 
@@ -924,7 +928,7 @@ func (u *ui) setNet(which, val string) {
 		u.wsSt = val
 	}
 	u.mu.Unlock()
-	u.app.QueueUpdateDraw(u.refreshInfo)
+	go u.app.QueueUpdateDraw(u.refreshInfo) // async: setNet is also called from the event loop (startUDP)
 }
 
 func (u *ui) refreshInfo() {
