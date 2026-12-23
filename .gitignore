@@ -1,0 +1,12 @@
+# generated databases (contain user data) - never commit
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+# real configuration / secrets
+.env
+# binaries and tooling
+/bin/
+*.exe
+.idea/
+.vscode/
